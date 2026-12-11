@@ -22,7 +22,7 @@ from .tyres import FuelModel, add_fuel_corrected, clean_laps, degradation_by_com
 
 def race_parameters(race, fuel: FuelModel | None = None) -> dict:
     """Measure strategy-relevant parameters from a loaded race session."""
-    fuel = fuel or FuelModel()
+    fuel = fuel or FuelModel.for_season(int(race.event["EventDate"].year))
     laps = race.laps
     total = int(laps["LapNumber"].max())
     clean = add_fuel_corrected(clean_laps(laps), total, fuel)
@@ -112,20 +112,22 @@ def build_report(
     race = load_session(year, event, "R", cache_dir=cache_dir)
     params = race_parameters(race)
     tables = params.pop("_tables")
-    save(
-        plots.degradation_plot(
-            tables["clean"], tables["deg"], title=f"Tyre degradation by compound, {name}"
-        ),
-        "tyre_degradation.png",
-    )
-    save(
-        plots.race_pace_plot(
-            tables["clean"],
-            [driver_a, driver_b],
-            title=f"Race pace, {name} (clean laps, marker = compound)",
-        ),
-        "race_pace.png",
-    )
+    if not tables["deg"].empty:  # e.g. a rain race run behind the Safety Car has none
+        save(
+            plots.degradation_plot(
+                tables["clean"], tables["deg"], title=f"Tyre degradation by compound, {name}"
+            ),
+            "tyre_degradation.png",
+        )
+    if not tables["clean"].empty:
+        save(
+            plots.race_pace_plot(
+                tables["clean"],
+                [driver_a, driver_b],
+                title=f"Race pace, {name} (clean laps, marker = compound)",
+            ),
+            "race_pace.png",
+        )
     if not tables["stops"].empty:
         save(
             plots.pit_loss_plot(

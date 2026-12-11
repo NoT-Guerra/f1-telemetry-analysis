@@ -31,6 +31,16 @@ class FuelModel:
     start_fuel_kg: float = 100.0
     seconds_per_kg: float = 0.03
 
+    @classmethod
+    def for_season(cls, year: int) -> FuelModel:
+        """Default model for a season.
+
+        Until 2025 cars could carry up to 110 kg and typically started with ~100 kg.
+        From 2026 the regulations limit fuel by energy, which allows roughly 70 kg
+        per race, so the starting load is lower.
+        """
+        return cls(start_fuel_kg=70.0) if year >= 2026 else cls()
+
     def fuel_on_board(self, lap_number, total_laps: int):
         lap = np.asarray(lap_number, dtype=float)
         burned = self.start_fuel_kg * (lap - 1) / total_laps

@@ -65,3 +65,12 @@ def test_stint_summary(race_laps):
 def test_no_track_status_column_is_fine():
     laps = make_race_laps(sc_lap=None).drop(columns="TrackStatus")
     assert len(clean_laps(laps)) > 0
+
+
+def test_fuel_model_for_season():
+    assert FuelModel.for_season(2025).start_fuel_kg == 100.0
+    assert FuelModel.for_season(2026).start_fuel_kg == 70.0
+
+
+def test_degradation_of_no_laps_is_empty(race_laps):
+    assert degradation_by_compound(race_laps.iloc[0:0].assign(LapTimeS=[])).empty
