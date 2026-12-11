@@ -183,8 +183,10 @@ def degradation_plot(laps: pd.DataFrame, deg: pd.DataFrame, title: str | None = 
         ax.set_title(comp.capitalize(), color=TEXT)
         ax.set_xlabel("Tyre age [laps]")
     axes[0][0].set_ylabel("Time lost vs new tyre [s]\n(fuel-corrected)")
-    if shown:  # clip the few traffic-affected laps so the trend stays readable
-        lo, hi = np.nanpercentile(np.concatenate(shown), [1, 99])
+    values = np.concatenate(shown).astype(float) if shown else np.array([])
+    values = values[np.isfinite(values)]
+    if len(values):  # clip the few traffic-affected laps so the trend stays readable
+        lo, hi = np.percentile(values, [1, 99])
         axes[0][0].set_ylim(lo - 0.5, hi + 0.5)
     fig.suptitle(
         title or "Tyre degradation by compound", x=0.07, ha="left", fontweight="bold", fontsize=13

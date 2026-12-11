@@ -48,16 +48,37 @@ def race_parameters(race, fuel: FuelModel | None = None) -> dict:
     }
 
 
+def front_row(quali) -> tuple[str, str]:
+    """Codes of the two best-classified drivers of a session (pole and P2).
+
+    Uses the official classification when present, else the fastest valid laps.
+    """
+    res = getattr(quali, "results", None)
+    if res is not None and len(res) >= 2 and res["Position"].notna().sum() >= 2:
+        ranked = res.dropna(subset=["Position"]).sort_values("Position")
+        return ranked["Abbreviation"].iloc[0], ranked["Abbreviation"].iloc[1]
+    laps = quali.laps.dropna(subset=["LapTime"])
+    if "Deleted" in laps:
+        laps = laps[~laps["Deleted"].fillna(False).astype(bool)]
+    best = laps.groupby("Driver")["LapTime"].min().sort_values()
+    if len(best) < 2:
+        raise ValueError("fewer than two drivers set a lap time")
+    return best.index[0], best.index[1]
+
+
 def build_report(
     year: int,
     event: str | int,
-    driver_a: str,
-    driver_b: str,
+    driver_a: str | None = None,
+    driver_b: str | None = None,
     out_dir: str | Path = "output",
     quali_session: str = "Q",
     cache_dir: str | Path | None = None,
 ) -> dict:
-    """Load qualifying + race, write every figure and ``race_params.json`` to ``out_dir``."""
+    """Load qualifying + race, write every figure and ``race_params.json`` to ``out_dir``.
+
+    Without ``driver_a``/``driver_b`` the two fastest qualifiers are compared.
+    """
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     written: dict[str, str] = {}
@@ -69,6 +90,8 @@ def build_report(
         written[name] = str(path)
 
     quali = load_session(year, event, quali_session, cache_dir=cache_dir)
+    if driver_a is None or driver_b is None:
+        driver_a, driver_b = front_row(quali)
     lap_a = quali.laps.pick_drivers(driver_a).pick_fastest()
     lap_b = quali.laps.pick_drivers(driver_b).pick_fastest()
     cmp = compare_laps(lap_a, lap_b)

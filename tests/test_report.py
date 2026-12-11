@@ -24,3 +24,19 @@ def test_race_parameters_from_session_like_object(race_laps):
     assert not tables["stops"].empty
     text = summary_text(params)
     assert "Test Grand Prix 2025" in text and "SOFT" in text
+
+
+def test_front_row_prefers_classification_then_valid_laps():
+    from f1_telemetry.report import front_row
+
+    laps = pd.DataFrame(
+        {
+            "Driver": ["AAA", "BBB", "CCC"],
+            "LapTime": pd.to_timedelta([80.0, 80.5, 79.0], unit="s"),
+            "Deleted": [False, False, True],  # CCC's lap was deleted for track limits
+        }
+    )
+    ses = SimpleNamespace(laps=laps, results=None)
+    assert front_row(ses) == ("AAA", "BBB")
+    ses.results = pd.DataFrame({"Abbreviation": ["BBB", "AAA"], "Position": [1.0, 2.0]})
+    assert front_row(ses) == ("BBB", "AAA")
