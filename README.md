@@ -121,6 +121,20 @@ Written:
 another session for the lap comparison (e.g. `SQ`). See [Data access](#data-access)
 for which seasons can be downloaded.
 
+### Every race, automatically
+
+```bash
+f1-batch --from 2021 --to 2026 --out reports
+```
+
+Builds the full report for every completed race, comparing the two front-row
+qualifiers, into `reports/<year>/<round>_<event>/`. It is resumable: races already
+done are skipped, so the same command can be re-run after an interruption, after
+FastF1's hourly rate limit, or after the next Grand Prix. `reports/status.csv`
+tracks each race (`done`, `failed`, `no_data`; retry them with `--retry-failed`),
+and `reports/index.csv` collects pit loss, degradation per compound and pole gap of
+every race in one table.
+
 ### Notebook
 
 ```bash
@@ -161,6 +175,7 @@ src/f1_telemetry/
   plots.py       matplotlib figures shared by CLI, notebook and dashboard
   report.py      end-to-end pipeline and race_params.json
   cli.py         f1-report command
+  batch.py       f1-batch: every completed race, resumable
 app/streamlit_app.py
 notebooks/race_engineer_report.ipynb
 tests/           synthetic data with known answers, no network needed
