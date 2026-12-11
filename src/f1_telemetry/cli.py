@@ -15,8 +15,8 @@ def main(argv: list[str] | None = None) -> int:
         "--drivers",
         nargs=2,
         metavar=("A", "B"),
-        required=True,
-        help="three-letter driver codes, e.g. VER NOR",
+        default=(None, None),
+        help="three-letter driver codes, e.g. VER NOR (default: the front row)",
     )
     p.add_argument("--quali-session", default="Q", help="session for the lap comparison")
     p.add_argument("--out", default="output", help="output directory")
