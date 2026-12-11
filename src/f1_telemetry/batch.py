@@ -79,6 +79,7 @@ def index_row(params: dict, year: int, rnd: int) -> dict:
         "event": params["event"],
         "laps": params["total_laps"],
         "pit_loss_s": params.get("pit_loss_s"),
+        "pit_loss_stops": params.get("pit_loss_stops"),
     }
     for comp in ("SOFT", "MEDIUM", "HARD"):
         c = params["compounds"].get(comp, {})

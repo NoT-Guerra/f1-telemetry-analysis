@@ -224,14 +224,15 @@ def race_pace_plot(laps: pd.DataFrame, drivers: list[str], title: str | None = N
 
 
 def pit_loss_plot(stops: pd.DataFrame, typical: float, title: str | None = None) -> plt.Figure:
-    """Distribution of green-flag pit losses, with the median used for strategy.
+    """Distribution of representative pit losses, with the median used for strategy.
 
     Stops made under SC/VSC are much cheaper relative to the field (everyone is
     slow) and inflate the 'loss vs normal laps' number, so they are counted but
     not plotted.
     """
-    green = stops.loc[~stops["UnderNeutralisation"], "PitLossS"].dropna()
-    n_neutral = int(stops["UnderNeutralisation"].sum())
+    mask = stops["Representative"] if "Representative" in stops else ~stops["UnderNeutralisation"]
+    green = stops.loc[mask, "PitLossS"].dropna()
+    n_other = int(len(stops) - len(green))
     fig, ax = plt.subplots(figsize=(8, 4))
     if len(green):
         bins = np.arange(np.floor(green.min()), np.ceil(green.max()) + 1, 0.5)
@@ -245,9 +246,9 @@ def pit_loss_plot(stops: pd.DataFrame, typical: float, title: str | None = None)
     ax.set_xlabel("Time lost vs two normal laps [s]")
     ax.set_ylabel("Stops")
     ax.grid(axis="x", visible=False)
-    note = f"{len(green)} green-flag stops"
-    if n_neutral:
-        note += f"; {n_neutral} stops under SC/VSC not shown"
+    note = f"{len(green)} representative stops"
+    if n_other:
+        note += f"; {n_other} not shown (SC/VSC, yellow flag, lap 1, slow stop)"
     ax.text(1.0, -0.2, note, transform=ax.transAxes, ha="right", color=TEXT_SECONDARY)
     ax.set_title(title or "Pit-stop time loss")
     return fig

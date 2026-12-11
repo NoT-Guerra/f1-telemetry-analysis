@@ -56,8 +56,9 @@ is still ahead after a 15-lap stint, which is why most teams ran three soft stin
 ![Race pace](docs/figures/race_pace.png)
 ![Pit loss](docs/figures/pit_loss.png)
 
-Median green-flag pit loss: **22.9 s** over 44 stops. The 14 stops made under the
-late Safety Car are counted separately.
+Median pit loss: **23.1 s** over 31 representative stops. Stops disturbed by the
+late Safety Car, a yellow flag or a slow stop are listed in `pit_stops.csv` with the
+reason but not used.
 
 The full walkthrough, written as a post-session debrief, is in
 [`notebooks/race_engineer_report.ipynb`](notebooks/race_engineer_report.ipynb).
@@ -87,7 +88,10 @@ standard error of the slope is reported with it.
 **Pit loss.** For each stop, `(in-lap + out-lap) - 2 x reference lap`, where the
 reference is the median of the driver's green-flag laps within five laps of the
 stop. This includes the pit-lane speed limit, stationary time and the cold-tyre
-out-lap. Stops under SC/VSC are flagged and excluded from the typical value.
+out-lap. Only representative stops enter the typical value: no SC/VSC on the lap
+before, during or after the stop, no yellow flag on the in/out lap, not lap 1, and a
+normal pit-lane time. With fewer than three such stops `pit_loss_s` is `null` and
+`pit_lane_s` (median pit-lane time) is the fallback.
 
 ## Getting started
 
