@@ -7,13 +7,13 @@ on:
     inputs:
       year:
         description: Season
-        default: "2025"
+        default: "2022"
       event:
         description: Event name, location or round
-        default: Monza
+        default: Bahrain
       drivers:
         description: Two driver codes
-        default: VER NOR
+        default: LEC VER
 
 permissions:
   contents: write

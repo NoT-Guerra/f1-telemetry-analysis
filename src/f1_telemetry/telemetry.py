@@ -52,7 +52,8 @@ def resample_on_distance(tel: pd.DataFrame, grid: np.ndarray) -> pd.DataFrame:
         raise ValueError("telemetry needs 'Distance' and 'Time' columns")
     tel = tel.sort_values("Distance").drop_duplicates("Distance")
     dist = tel["Distance"].to_numpy(dtype=float)
-    out = {"Distance": grid, "Time": np.interp(grid, dist, _to_seconds(tel["Time"]))}
+    time = np.interp(grid, dist, _to_seconds(tel["Time"]))
+    out = {"Distance": grid, "Time": time - time[0]}
 
     idx = np.clip(np.searchsorted(dist, grid), 0, len(dist) - 1)
     for ch in TRACE_CHANNELS:
@@ -96,11 +97,22 @@ def compare_telemetry(
 
 
 def compare_laps(lap_a, lap_b, step: float = 5.0) -> LapComparison:
-    """Compare two FastF1 ``Lap`` objects (e.g. each driver's fastest lap)."""
-    tel_a = lap_a.get_car_data().add_distance()
-    tel_b = lap_b.get_car_data().add_distance()
-    cmp = compare_telemetry(tel_a, tel_b, lap_a["Driver"], lap_b["Driver"], step=step)
-    # Use official lap times rather than the last telemetry sample.
+    """Compare two FastF1 ``Lap`` objects (e.g. each driver's fastest lap).
+
+    Car data is sampled at ~4 Hz and its clock is not the timing-loop clock, so the
+    telemetry lap time can be off by a few hundredths. Each lap's time axis is
+    scaled so that it ends on the official lap time: the gap trace then finishes on
+    the real gap.
+    """
+    tels = []
+    for lap in (lap_a, lap_b):
+        # interpolate_edges adds samples exactly on the timing line at both ends
+        tel = lap.get_car_data(interpolate_edges=True).add_distance()
+        t = _to_seconds(tel["Time"])
+        t = t - t[0]
+        tel["Time"] = t * (lap["LapTime"].total_seconds() / t[-1])
+        tels.append(tel)
+    cmp = compare_telemetry(*tels, lap_a["Driver"], lap_b["Driver"], step=step)
     cmp.lap_time_a = lap_a["LapTime"].total_seconds()
     cmp.lap_time_b = lap_b["LapTime"].total_seconds()
     return cmp

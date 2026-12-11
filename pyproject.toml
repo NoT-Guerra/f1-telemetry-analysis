@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "f1-telemetry-analysis"
 version = "0.1.0"
 description = "Race-engineer style analysis of Formula 1 timing and telemetry with FastF1"
 readme = "README.md"
-license = { text = "MIT" }
+license = "MIT"
 authors = [{ name = "Nicholas Guerra" }]
 requires-python = ">=3.10"
 dependencies = [
