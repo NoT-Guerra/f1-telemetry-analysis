@@ -35,6 +35,18 @@ def race_parameters(race, fuel: FuelModel | None = None) -> dict:
         "total_laps": total,
         "fuel_model": asdict(fuel),
         "pit_loss_s": None if np.isnan(loss) else round(loss, 2),
+        "pit_loss_stops": int(stops["Representative"].sum()) if not stops.empty else 0,
+        # median entry-to-exit time in the pit lane: a fallback when pit_loss_s is null
+        "pit_lane_s": None
+        if stops.empty
+        else round(
+            float(
+                stops.loc[~stops["UnderNeutralisation"], "PitLaneS"].median()
+                if (~stops["UnderNeutralisation"]).any()
+                else stops["PitLaneS"].median()
+            ),
+            2,
+        ),
         "compounds": {
             r["Compound"]: {
                 "base_lap_s": round(r["BaseLapS"], 3),
@@ -161,7 +173,10 @@ def summary_text(params: dict) -> str:
     """Short plain-text debrief, printed by the CLI."""
     lines = [f"{params['event']} {params['year']} - {params['total_laps']} laps"]
     if params.get("pit_loss_s") is not None:
-        lines.append(f"Typical green-flag pit loss: {params['pit_loss_s']:.1f} s")
+        lines.append(
+            f"Typical pit loss: {params['pit_loss_s']:.1f} s "
+            f"({params.get('pit_loss_stops')} representative stops)"
+        )
     for comp, c in params["compounds"].items():
         lines.append(
             f"{comp:<6} deg {c['deg_s_per_lap']:+.3f} s/lap "

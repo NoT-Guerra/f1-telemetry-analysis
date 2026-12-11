@@ -6,7 +6,9 @@
     "start_fuel_kg": 100.0,
     "seconds_per_kg": 0.03
   },
-  "pit_loss_s": 22.92,
+  "pit_loss_s": 23.1,
+  "pit_loss_stops": 31,
+  "pit_lane_s": 25.2,
   "compounds": {
     "SOFT": {
       "base_lap_s": 95.585,
