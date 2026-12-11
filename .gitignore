@@ -1,0 +1,14 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+build/
+dist/
+.ipynb_checkpoints/
+# FastF1 HTTP cache (can be several hundred MB)
+cache/
+.fastf1_cache/
+output/

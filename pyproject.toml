@@ -1,0 +1,46 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "f1-telemetry-analysis"
+version = "0.1.0"
+description = "Race-engineer style analysis of Formula 1 timing and telemetry with FastF1"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Nicholas Guerra" }]
+requires-python = ">=3.10"
+dependencies = [
+    "fastf1>=3.4",
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "matplotlib>=3.7",
+]
+
+[project.optional-dependencies]
+dashboard = ["streamlit>=1.30"]
+dev = ["pytest>=7.4", "ruff>=0.5", "jupyter", "nbconvert"]
+
+[project.scripts]
+f1-report = "f1_telemetry.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+
+[tool.ruff.lint.per-file-ignores]
+"*.ipynb" = ["E501"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["f1_telemetry"]
+known-local-folder = ["conftest"]
