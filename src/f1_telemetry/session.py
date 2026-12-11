@@ -17,7 +17,10 @@ def enable_cache(cache_dir: str | os.PathLike | None = None) -> Path:
     """
     path = Path(cache_dir) if cache_dir is not None else DEFAULT_CACHE_DIR
     path.mkdir(parents=True, exist_ok=True)
-    fastf1.Cache.enable_cache(str(path))
+    if hasattr(fastf1.Cache, "configure"):  # FastF1 >= 3.9
+        fastf1.Cache.configure(cache_dir=str(path))
+    else:
+        fastf1.Cache.enable_cache(str(path))
     return path
 
 

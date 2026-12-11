@@ -21,23 +21,43 @@ session:
 The numbers in `race_params.json` feed the companion project
 [race-strategy-simulator](https://github.com/NoT-Guerra/race-strategy-simulator).
 
-## Example: Italian Grand Prix 2025, VER vs NOR
+## Example: Bahrain Grand Prix 2022, LEC vs VER
 
 ### Qualifying lap comparison
 ![Telemetry comparison](docs/figures/telemetry_comparison.png)
 
 Both fastest laps are resampled every 5 m of lap distance. The second panel is the
-time Norris is behind Verstappen at each point of the lap: where the line rises
-Verstappen is gaining, where it falls Norris is gaining.
+time Verstappen is behind Leclerc at each point of the lap: where the line rises
+Leclerc is gaining, where it falls Verstappen is gaining. Verstappen had the higher
+top speed (322 vs 318 km/h) and won sector 1 by 0.145 s; Leclerc took 0.37 s back
+in two braking zones, at about 3.3 km and in the last braking zone of the lap, and
+took pole by 0.123 s.
 
 ![Mini-sector map](docs/figures/minisector_map.png)
 
 ### Tyre degradation
+
 ![Tyre degradation](docs/figures/tyre_degradation.png)
 
+Each dot is a clean lap, shown as time lost against its own stint's new-tyre pace
+after removing the fuel effect, so faster and slower cars can share one plot.
+
+| Compound | Degradation | Std. error | Stints |
+|---|---|---|---|
+| Soft | +0.179 s/lap | 0.006 | 47 |
+| Medium | +0.129 s/lap | 0.006 | 23 |
+| Hard | +0.142 s/lap | 0.015 | 7 |
+
+The soft starts about 0.9 s quicker than the medium and loses 0.05 s/lap more, so it
+is still ahead after a 15-lap stint, which is why most teams ran three soft stints.
+
 ### Race pace and pit stops
+
 ![Race pace](docs/figures/race_pace.png)
 ![Pit loss](docs/figures/pit_loss.png)
+
+Median green-flag pit loss: **22.9 s** over 44 stops. The 14 stops made under the
+late Safety Car are counted separately.
 
 The full walkthrough, written as a post-session debrief, is in
 [`notebooks/race_engineer_report.ipynb`](notebooks/race_engineer_report.ipynb).
@@ -84,7 +104,7 @@ The first load of a race downloads around 100 MB from the F1 timing feed into
 ### Command line report
 
 ```bash
-f1-report --year 2025 --event Monza --drivers VER NOR --out output
+f1-report --year 2022 --event Bahrain --drivers LEC VER --out output
 ```
 
 ```text
@@ -97,8 +117,9 @@ Written:
   output/race_params.json
 ```
 
-Any session since 2018 works: `--event` takes a name, a location or a round number,
-and `--quali-session` selects another session for the lap comparison (e.g. `SQ`).
+`--event` takes a name, a location or a round number, and `--quali-session` selects
+another session for the lap comparison (e.g. `SQ`). See [Data access](#data-access)
+for which seasons can be downloaded.
 
 ### Notebook
 
@@ -121,10 +142,11 @@ tuned live and the degradation fit updates with it.
 from f1_telemetry.session import load_session
 from f1_telemetry.telemetry import compare_laps, minisector_deltas
 
-q = load_session(2025, "Monza", "Q")
-cmp = compare_laps(q.laps.pick_drivers("VER").pick_fastest(),
-                   q.laps.pick_drivers("NOR").pick_fastest())
-print(cmp.final_delta)                 # seconds, positive = NOR slower
+q = load_session(2022, "Bahrain", "Q")
+cmp = compare_laps(
+    q.laps.pick_drivers("LEC").pick_fastest(), q.laps.pick_drivers("VER").pick_fastest()
+)
+print(cmp.final_delta)  # 0.123 s, positive = VER slower
 print(minisector_deltas(cmp).head())
 ```
 
@@ -156,8 +178,8 @@ stops with a set time loss, a Safety Car on a given lap) and check that the
 analysis recovers it. CI runs lint and tests on Python 3.10 and 3.12.
 
 The **Generate report** workflow (Actions tab, *Run workflow*) downloads a real
-session, regenerates `docs/figures` and the executed notebook, and opens a pull
-request with them.
+session, regenerates `docs/figures` and the executed notebook, and pushes them to a
+`report/...` branch for review.
 
 ## Limitations
 
@@ -168,9 +190,21 @@ request with them.
 * Car data is around 4 Hz, so very short events (a brake lock-up, a gear change)
   are smoothed.
 
-## Data
+## Data access
 
 Timing and telemetry come from the official F1 live-timing feed through FastF1.
+Since October 2026 the feed's archive answers only authenticated requests
+([FastF1 issue #978](https://github.com/theOehrly/Fast-F1/issues/978)):
+
+* **2021 and 2022** load without an account, from FastF1's public mirror. The
+  example in this README and the notebook use 2022 for this reason.
+* **Other seasons** need an F1 TV login. Authenticate once with
+  `python -m fastf1 auth f1tv --authenticate` (see the
+  [FastF1 docs](https://docs.fastf1.dev/api_reference/accounts_auth.html)); every
+  part of this project then works unchanged on any session since 2018.
+
+Downloaded sessions stay in `cache/`, so the network is only needed once per session.
+
 This project is unofficial and not associated with Formula 1 or the FIA.
 
 ## License

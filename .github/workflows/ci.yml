@@ -22,6 +22,6 @@ jobs:
       - name: Lint
         run: |
           ruff check .
-          ruff format --check .
+          ruff format --check src tests app notebooks
       - name: Tests
         run: pytest

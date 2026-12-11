@@ -146,32 +146,46 @@ def minisector_map(
 
 
 def degradation_plot(laps: pd.DataFrame, deg: pd.DataFrame, title: str | None = None) -> plt.Figure:
-    """Fuel-corrected lap time vs tyre age, one panel per compound, with the fitted slope."""
+    """Lap time lost against a new tyre vs tyre age, one panel per compound.
+
+    Each lap is shown relative to its own stint's fitted new-tyre pace, so the gap
+    between fast and slow cars is removed and only the wear trend is left.
+    """
     compounds = list(deg["Compound"]) if not deg.empty else sorted(laps["Compound"].unique())
     fig, axes = plt.subplots(
         1, len(compounds), figsize=(4.2 * len(compounds), 4.2), sharey=True, squeeze=False
     )
     value = "FuelCorrectedS" if "FuelCorrectedS" in laps else "LapTimeS"
+    shown = []
     for ax, comp in zip(axes[0], compounds, strict=True):
         sub = laps[laps["Compound"] == comp]
         color = COMPOUND_COLORS.get(comp, TEXT_SECONDARY)
-        ax.scatter(sub["TyreLife"], sub[value], s=10, color=color, alpha=0.45, lw=0)
         row = deg[deg["Compound"] == comp]
+        slope = float(row["DegSPerLap"].iloc[0]) if not row.empty else 0.0
+        g = sub.groupby(["Driver", "Stint"])
+        intercept = g[value].transform("mean") - slope * g["TyreLife"].transform("mean")
+        resid = sub[value] - intercept
+        shown.append(resid.to_numpy())
+        ax.scatter(sub["TyreLife"], resid, s=10, color=color, alpha=0.5, lw=0)
         if not row.empty:
             r = row.iloc[0]
             xs = np.array([0, sub["TyreLife"].max()])
-            ax.plot(xs, r["BaseLapS"] + r["DegSPerLap"] * xs, color=TEXT, lw=2)
+            ax.plot(xs, r["DegSPerLap"] * xs, color=TEXT, lw=2)
             ax.text(
                 0.03,
                 0.95,
-                f"{r['DegSPerLap']:+.3f} s/lap\n{int(r['Stints'])} stints",
+                f"{r['DegSPerLap']:+.3f} s/lap\n{int(r['Stints'])} stints, {int(r['Laps'])} laps",
                 transform=ax.transAxes,
                 va="top",
                 color=TEXT,
             )
+        ax.axhline(0, color=TEXT_SECONDARY, lw=0.8)
         ax.set_title(comp.capitalize(), color=TEXT)
         ax.set_xlabel("Tyre age [laps]")
-    axes[0][0].set_ylabel("Fuel-corrected lap time [s]")
+    axes[0][0].set_ylabel("Time lost vs new tyre [s]\n(fuel-corrected)")
+    if shown:  # clip the few traffic-affected laps so the trend stays readable
+        lo, hi = np.nanpercentile(np.concatenate(shown), [1, 99])
+        axes[0][0].set_ylim(lo - 0.5, hi + 0.5)
     fig.suptitle(
         title or "Tyre degradation by compound", x=0.07, ha="left", fontweight="bold", fontsize=13
     )
@@ -180,55 +194,58 @@ def degradation_plot(laps: pd.DataFrame, deg: pd.DataFrame, title: str | None = 
 
 
 def race_pace_plot(laps: pd.DataFrame, drivers: list[str], title: str | None = None) -> plt.Figure:
-    """Lap-by-lap race pace of a few drivers, markers coloured by compound."""
+    """Lap-by-lap race pace: one line per driver, marker fill shows the compound."""
     fig, ax = plt.subplots(figsize=(12, 4.5))
     for drv, color in zip(drivers, DRIVER_COLORS, strict=False):
         sub = laps[laps["Driver"] == drv].sort_values("LapNumber")
-        ax.plot(sub["LapNumber"], sub["LapTimeS"], color=color, lw=1.6, label=drv)
+        # break the line where laps were removed (pit stops, SC) instead of bridging them
+        gaps = sub["LapNumber"].diff().fillna(1) > 1
+        for _, seg in sub.groupby(gaps.cumsum()):
+            ax.plot(seg["LapNumber"], seg["LapTimeS"], color=color, lw=1.8)
         ax.scatter(
             sub["LapNumber"],
             sub["LapTimeS"],
-            s=18,
+            s=22,
             zorder=3,
-            lw=0.6,
+            lw=1.2,
             edgecolors=color,
             c=[COMPOUND_COLORS.get(c, TEXT_SECONDARY) for c in sub["Compound"]],
         )
+        ax.plot([], [], color=color, lw=1.8, label=drv)
+    for comp in [c for c in COMPOUND_COLORS if c in set(laps["Compound"])]:
+        ax.scatter([], [], s=30, color=COMPOUND_COLORS[comp], label=comp.capitalize())
     ax.set_xlabel("Lap")
     ax.set_ylabel("Lap time [s]")
-    ax.legend(loc="upper right", ncols=len(drivers))
+    ax.legend(loc="upper left", bbox_to_anchor=(1.0, 1.0))
     ax.set_title(title or "Race pace (clean laps, marker = compound)")
     return fig
 
 
 def pit_loss_plot(stops: pd.DataFrame, typical: float, title: str | None = None) -> plt.Figure:
-    """Horizontal bars of pit loss per stop; neutralised stops shown hollow."""
-    s = stops.sort_values("PitLossS").reset_index(drop=True)
-    fig, ax = plt.subplots(figsize=(8, max(3, 0.28 * len(s) + 1)))
-    labels = [f"{d}  L{lap}" for d, lap in zip(s["Driver"], s["InLap"], strict=True)]
-    green = ~s["UnderNeutralisation"]
-    ax.barh(
-        np.flatnonzero(green),
-        s.loc[green, "PitLossS"],
-        color=DRIVER_COLORS[0],
-        height=0.7,
-        label="green flag",
-    )
-    ax.barh(
-        np.flatnonzero(~green),
-        s.loc[~green, "PitLossS"],
-        color="none",
-        edgecolor=DRIVER_COLORS[0],
-        hatch="////",
-        height=0.7,
-        label="SC / VSC",
-    )
-    ax.set_yticks(range(len(s)), labels)
+    """Distribution of green-flag pit losses, with the median used for strategy.
+
+    Stops made under SC/VSC are much cheaper relative to the field (everyone is
+    slow) and inflate the 'loss vs normal laps' number, so they are counted but
+    not plotted.
+    """
+    green = stops.loc[~stops["UnderNeutralisation"], "PitLossS"].dropna()
+    n_neutral = int(stops["UnderNeutralisation"].sum())
+    fig, ax = plt.subplots(figsize=(8, 4))
+    if len(green):
+        bins = np.arange(np.floor(green.min()), np.ceil(green.max()) + 1, 0.5)
+        ax.hist(green, bins=bins, color=DRIVER_COLORS[0], edgecolor="white", linewidth=2)
+    ax.set_axisbelow(True)
+    top = ax.get_ylim()[1] * 1.15
+    ax.set_ylim(0, top)
     if np.isfinite(typical):
         ax.axvline(typical, color=TEXT, lw=1.2, ls="--")
-        ax.text(typical, len(s) - 0.4, f"  median {typical:.1f} s", color=TEXT, va="bottom")
+        ax.text(typical, top, f"  median {typical:.1f} s", color=TEXT, va="top")
     ax.set_xlabel("Time lost vs two normal laps [s]")
-    ax.grid(axis="y", visible=False)
-    ax.legend(loc="lower right")
+    ax.set_ylabel("Stops")
+    ax.grid(axis="x", visible=False)
+    note = f"{len(green)} green-flag stops"
+    if n_neutral:
+        note += f"; {n_neutral} stops under SC/VSC not shown"
+    ax.text(1.0, -0.2, note, transform=ax.transAxes, ha="right", color=TEXT_SECONDARY)
     ax.set_title(title or "Pit-stop time loss")
     return fig

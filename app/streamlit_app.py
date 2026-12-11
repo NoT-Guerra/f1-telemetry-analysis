@@ -31,9 +31,9 @@ def session(year: int, event: str, kind: str):
 
 
 with st.sidebar:
-    year = st.number_input("Season", min_value=2018, max_value=2030, value=2025)
+    year = st.number_input("Season", min_value=2018, max_value=2030, value=2022)
     events = schedule(int(year))
-    default = next((i for i, e in enumerate(events) if "Italian" in e), 0)
+    default = next((i for i, e in enumerate(events) if "Bahrain" in e), 0)
     event = st.selectbox("Grand Prix", events, index=default)
     kind = st.selectbox("Session for lap comparison", ["Q", "R", "S", "SQ", "FP1", "FP2", "FP3"])
     st.divider()
