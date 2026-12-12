@@ -92,7 +92,8 @@ of the stint intercepts.
 
 This matters in practice: stint length is correlated with car pace and strategy, so
 a single regression over all laps of a compound mixes the two. On Bahrain 2022 a
-pooled fit gives 0.097 / 0.158 / 0.106 s/lap for soft / medium / hard (the soft
+pooled fit (measured with the simulator's lap filter) gives 0.097 / 0.158 / 0.106 s/lap
+for soft / medium / hard (the soft
 looking like the most durable tyre), while the fixed-effects fit gives
 0.179 / 0.129 / 0.142 s/lap. [race-strategy-simulator](https://github.com/NoT-Guerra/race-strategy-simulator)
 uses the same estimator when it calibrates from raw laps, so both projects agree.
