@@ -87,7 +87,15 @@ same model, so the empty-tank pace measured here can be fed to it without a bias
 **Degradation.** For each compound, lap time is regressed on tyre age with a
 common slope and a separate intercept for every driver stint (a fixed-effects
 model). The pace difference between cars therefore does not bias the slope. The
-standard error of the slope is reported with it.
+standard error of the slope is reported with it. The pace on a new tyre is the median
+of the stint intercepts.
+
+This matters in practice: stint length is correlated with car pace and strategy, so
+a single regression over all laps of a compound mixes the two. On Bahrain 2022 a
+pooled fit gives 0.097 / 0.158 / 0.106 s/lap for soft / medium / hard (the soft
+looking like the most durable tyre), while the fixed-effects fit gives
+0.179 / 0.129 / 0.142 s/lap. [race-strategy-simulator](https://github.com/NoT-Guerra/race-strategy-simulator)
+uses the same estimator when it calibrates from raw laps, so both projects agree.
 
 **Pit loss.** For each stop, `(in-lap + out-lap) - 2 x reference lap`, where the
 reference is the median of the driver's green-flag laps within five laps of the
