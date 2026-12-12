@@ -78,7 +78,11 @@ driver's median are discarded.
 **Fuel correction.** A car gets lighter as it burns fuel, which hides tyre wear.
 Lap times are corrected with a linear model,
 `t_corrected = t - k * fuel(lap)`, with `fuel(lap)` falling linearly from the
-starting load to zero (defaults: 100 kg, `k = 0.03 s/kg`, both configurable).
+starting load to zero (defaults: 100 kg until 2025 and 70 kg from 2026, when the
+regulations limit fuel energy; `k = 0.03 s/kg`; all configurable). These are public
+ballpark figures: 0.03 s/kg is the usual rule of thumb for the time cost of fuel mass.
+[race-strategy-simulator](https://github.com/NoT-Guerra/race-strategy-simulator) uses the
+same model, so the empty-tank pace measured here can be fed to it without a bias.
 
 **Degradation.** For each compound, lap time is regressed on tyre age with a
 common slope and a separate intercept for every driver stint (a fixed-effects
